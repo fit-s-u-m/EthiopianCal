@@ -1,7 +1,7 @@
 import p5 from "p5";
 import Kenat from 'kenat'
 import { YearOrDateInput } from "./dataFormater";
-import { format, getDate, getDay, getMonth, getYear } from "date-fns";
+import { getDate, getDay, getMonth, getYear } from "date-fns";
 const months = ["ታህሳስ-ሐምሌ", "መጋቢት", "ህዳር-ሰኔ", "የካቲት-ጳግሜ", "ጥቅምት-ግንቦት", "ጥር-ነሐሴ", "መስከረም-ሚያዝያ"]
 const weeks = ["ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "አርብ", "ቅዳሜ", "እሁድ"].reverse()
 const allMeris = ["ነ", "ሠ", "ጉ", "ን", "ት", "ሥ", "ገ"]
@@ -108,11 +108,11 @@ function sketch(p: p5) {
             const year = getYear(selectedDateVal)
             const month = getMonth(selectedDateVal) + 1
             // console.log(year, month, today.year, today.month)
-            // if (today.day == number && today.year == year && today.month == month) {
-            //   p.fill("black")
-            //   p.textSize(minWindow * 0.04)
-            //   p.stroke("white")
-            // }
+            if (today.day == number && today.year == year && today.month == month) {
+              p.fill("black")
+              p.textSize(minWindow * 0.04)
+              p.stroke("white")
+            }
           }
           const geezNum = convertToGeez(number)
           p.text(geezNum, 0, 0)
@@ -222,10 +222,10 @@ function sketch(p: p5) {
     if (event.key === "Enter") {
       event.preventDefault(); // prevent form submission (if inside form)
       console.log("Enter pressed:", (event.target as HTMLInputElement).value);
-      myInputEvent(event)
+      myInputEvent()
     }
   }
-  function myInputEvent(event: any) {
+  function myInputEvent() {
     if (selectedDate) {
       const value = selectedDate.value
       if (!value) return
