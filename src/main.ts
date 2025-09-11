@@ -104,15 +104,15 @@ function sketch(p: p5) {
             p.stroke("white")
           }
           const selectedDateVal = selectedDate.value?.iso
-          // console.log(selectedDateVal)
           if (selectedDateVal) {
             const year = getYear(selectedDateVal)
-            const month = getMonth(selectedDateVal)
-            if (today.day == number && today.year == year && today.month == month) {
-              p.fill("black")
-              p.textSize(minWindow * 0.04)
-              p.stroke("white")
-            }
+            const month = getMonth(selectedDateVal) + 1
+            // console.log(year, month, today.year, today.month)
+            // if (today.day == number && today.year == year && today.month == month) {
+            //   p.fill("black")
+            //   p.textSize(minWindow * 0.04)
+            //   p.stroke("white")
+            // }
           }
           const geezNum = convertToGeez(number)
           p.text(geezNum, 0, 0)
@@ -177,6 +177,7 @@ function sketch(p: p5) {
       //   yMid = midRad * p.sin(angle)
       // }
       p.stroke("black")
+      p.noFill()
       ringSlice(p, smallDiameter / 2, diameter / 2, angle, angle + spacing);
       p.push()
       p.translate(xMid, yMid)
