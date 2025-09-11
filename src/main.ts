@@ -270,8 +270,16 @@ function sketch(p: p5) {
     rightBtn.style.background = "#eee";
     rightBtn.style.background = "#d7c6b0";
 
-    leftBtn.onclick = () => (startAngle -= spacing);
-    rightBtn.onclick = () => (startAngle += spacing);
+    leftBtn.onclick = () => {
+      const ratio = startAngle / spacing
+      if (ratio > -17)
+        startAngle -= spacing
+    };
+    rightBtn.onclick = () => {
+      const ratio = startAngle / spacing
+      if (ratio < -5)
+        startAngle += spacing
+    };
 
     document.body.appendChild(leftBtn);
     document.body.appendChild(rightBtn);
