@@ -91,14 +91,14 @@ function sketch(p: p5) {
     }
   };
 
-  // p.windowResized = () => {
-  //   p.resizeCanvas(p.windowWidth - 30, p.windowHeight - 10);
-  //   diameter = Math.min(p.width, p.height) / 2
-  //   outerDiameter = diameter * 1.07
-  //   smallDiameter = diameter / 2
-  //   centerX = p.width / 2;
-  //   centerY = p.height / 2;
-  // }
+  p.windowResized = () => {
+    p.resizeCanvas(p.windowWidth - 30, p.windowHeight - 10);
+    diameter = Math.min(p.width, p.height) / 2
+    outerDiameter = diameter * 1.07
+    smallDiameter = diameter / 2
+    centerX = p.width / 2;
+    centerY = p.height / 2;
+  }
   function handleEnter(event: KeyboardEvent) {
     if (event.key === "Enter") {
       event.preventDefault(); // prevent form submission (if inside form)
@@ -438,6 +438,10 @@ function drawDays(p: p5) {
       const dayRad = dayDiameter / 2 - 10
       const x = dayRad * p.cos(angle + spacing / 2 + 0.05)
       const y = dayRad * p.sin(angle + spacing / 2 + 0.05)
+
+      const dayRad_n = dayDiameter / 2
+      const x_n = dayRad_n * p.cos(angle + spacing * 0.3)
+      const y_n = dayRad_n * p.sin(angle + spacing * 0.3)
       if (number <= 30) {
         p.push()
         p.translate(x, y)
@@ -447,6 +451,18 @@ function drawDays(p: p5) {
         p.textSize(minWindow * 0.03)
         const geezNum = convertToGeez(number)
         p.text(geezNum, 0, 0)
+
+        p.pop()
+
+        p.push()
+
+        p.fill("black")
+        p.stroke("black")
+        p.translate(x_n, y_n)
+        p.rotate(angle - p.PI / 2 + spacing * 0.5)
+        p.textSize(minWindow * 0.015)
+        p.text(number, 0, 0)
+
         p.pop()
       }
     }
