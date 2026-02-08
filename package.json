@@ -15,6 +15,7 @@
   "dependencies": {
     "@types/p5": "^1.7.6",
     "date-fns": "^4.1.0",
+    "jspdf": "^4.1.0",
     "kenat": "^3.0.0",
     "kenat-ui": "^1.0.0",
     "p5": "^2.0.5"

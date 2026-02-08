@@ -1,22 +1,29 @@
+import jsPDF from "jspdf";
 import p5 from "p5";
 import Kenat from 'kenat'
 import { YearOrDateInput } from "./dataFormater";
 import { getDate, getDay, getMonth, getYear } from "date-fns";
 const months = ["ታህሳስ-ሐምሌ", "መጋቢት", "ህዳር-ሰኔ", "የካቲት-ጳግሜ", "ጥቅምት-ግንቦት", "ጥር-ነሐሴ", "መስከረም-ሚያዝያ"]
 const weeks = ["ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "አርብ", "ቅዳሜ", "እሁድ"].reverse()
-const allMeris = ["ነ", "ሠ", "ጉ", "ን", "ት", "ሥ", "ገ"]
-const meriSeries = ["ን", "ጉ", "ነ", "ገ", "ሥ", "ት", "ጉ", "ሠ", "ነ", "ገ", "ት", "ን", "ጉ", "ሠ", "ገ", "ሥ", "ት", "ን", "ሠ",
-  "ነ", "ገ", "ሥ", "ን", "ጉ", "ሠ", "ነ", "ሥ", "ት"]
+const allMeris = ["ዘ", "መ", "ን", "በ", "ሀ", "ገ", "ሬ"]
+const meriSeries = ["በ", "ን", "ዘ", "ሬ", "ገ", "ሀ", "ን", "መ", "ነ", "ገ", "ት", "ን", "ን", "መ", "ገ", "ሥ", "ት", "ን", "መ",
+  "ዘ", "ሬ", "ገ", "በ", "ን", "መ", "ነ", "ሥ", "ሀ"]
 const n = 28
 const today = new Kenat().getEthiopian()
 
+const A4_W = 2480; // 300dpi
+const A4_H = 3508;
+
+
+const spacing = (Math.PI * 2) / n
+const skewWeight = 2 * spacing
+let startAngle = 0
+
 function sketch(p: p5) {
-  let diameter = 340;
-  let outerDiameter = diameter * 1.07
-  let smallDiameter = diameter / 2
-  let meriKal: string | null = null, startAngle = 0, centerX: number, centerY: number
+
+  let meriKal: string | null = null, centerX: number, centerY: number, diameter: number
   let selectedDate: null | YearOrDateInput
-  const spacing = p.TWO_PI / n
+  let outerDiameter, smallDiameter
 
   // start input 
   const input = document.getElementById("dateInput") as HTMLInputElement;
@@ -30,14 +37,14 @@ function sketch(p: p5) {
     startAngle = calculateStartAngle(today.month, today.year, spacing)
 
     meriKal = calculateMeri(today.year)
+    if (isMobile()) {
+      addNavigationButtons();
+    }
     centerX = p.width / 2;
     centerY = p.height / 2;
     diameter = Math.min(p.width, p.height) / 2
     outerDiameter = diameter * 1.07
     smallDiameter = diameter / 2
-    if (isMobile()) {
-      addNavigationButtons();
-    }
   }
   p.draw = () => {
     p.clear()
@@ -48,79 +55,12 @@ function sketch(p: p5) {
     // -------------------
     // showing the months
     // -------------------
-    for (let i = 0; i < months.length; i++) {
-      const month = months[i]
-      const angle = - p.HALF_PI - (i * spacing)
-      const monthArcDia = diameter * 2
-      p.noFill()
-
-      const merikalindex = allMeris.findIndex(meri => meri == meriKal)
-      const monthIndex = (-startAngle / spacing) - 5 - merikalindex
-      if (i == monthIndex)
-        p.fill("red")
-      p.arc(0, 0, monthArcDia, monthArcDia, angle, angle + spacing, p.PIE)
-
-      const textRad = 1.9 * diameter / 2
-      const x = textRad * p.cos(angle + spacing / 2)
-      const y = textRad * p.sin(angle + spacing / 2)
-      const minWindow = p.min(p.width, p.height)
-      p.push()
-      p.translate(x, y)
-      p.rotate(p.PI + angle + spacing / 2)
-      p.fill(0)
-      p.noStroke()
-      p.textSize(minWindow * 0.03)
-      p.text(month, 0, 0)
-      p.pop()
-    }
+    drawMonths(p)
     // -------------------
     // showing the days
     // -------------------
-    for (let i = 1; i <= 7; i++) {
-      const angle = -((i + 1) * spacing) + (12 * spacing)
-      const dayArcDia = diameter * 2
-      const minWindow = p.min(p.width, p.height)
-      p.noFill()
-      p.stroke("black")
-      p.arc(0, 0, dayArcDia, dayArcDia, angle, angle + spacing, p.PIE)
-      for (let j = 0; j < 5; j++) {
-        const verticalSpacing = (dayArcDia - outerDiameter) / 5
-        const dayDiameter = outerDiameter + (verticalSpacing * (j + 1))
-        p.arc(0, 0, dayDiameter, dayDiameter, angle, angle + spacing, p.OPEN)
-        const number = i + j * 7
-        const dayRad = dayDiameter / 2 - 10
-        const x = dayRad * p.cos(angle + spacing / 2 + 0.05)
-        const y = dayRad * p.sin(angle + spacing / 2 + 0.05)
-        if (number <= 30) {
-          p.push()
-          p.translate(x, y)
-          p.rotate(angle - p.PI / 2 + spacing / 2)
-          p.fill("black")
-          p.stroke("red")
-          p.textSize(minWindow * 0.03)
-          const date = selectedDate?.value?.iso
-          if (date && getDay(date) && number == getDate(date)) {
-            p.textSize(minWindow * 0.04)
-            p.stroke("white")
-          }
-          const selectedDateVal = selectedDate.value?.iso
-          if (selectedDateVal) {
-            const year = getYear(selectedDateVal)
-            const month = getMonth(selectedDateVal) + 1
-            // console.log(year, month, today.year, today.month)
-            if (today.day == number && today.year == year && today.month == month) {
-              p.fill("black")
-              p.textSize(minWindow * 0.04)
-              p.stroke("white")
-            }
-          }
-          const geezNum = convertToGeez(number)
-          p.text(geezNum, 0, 0)
-          p.pop()
-        }
-      }
-    }
 
+    drawDays(p)
 
     p.stroke("black")
     p.fill("#d7c6b0 ")
@@ -134,72 +74,13 @@ function sketch(p: p5) {
     // -------------------
     // showing the meri kals ("ነ", "ሠ", "ጉ", "ን", "ት", "ሥ", "ገ")
     // -------------------
-    for (let i = 0; i < allMeris.length; i++) {
-      const angle = (i * spacing) + startAngle - 2 * spacing
-      const smallRad = smallDiameter / 2
-      const minWindow = p.min(p.width, p.height)
-      p.stroke("red")
-      p.strokeWeight(2)
-      p.noFill()
-      if (meriKal && allMeris[i] == meriKal)
-        p.fill(255, 0, 0, 200)
-      p.arc(0, 0, smallDiameter, smallDiameter, angle, angle + spacing, p.PIE)
-
-      p.push()
-
-      p.rotate(angle + spacing)
-      p.translate(smallRad * 0.75, 0, 0) // 75 percent of the arc
-      p.fill("black")
-      p.textSize(minWindow * 0.03)
-      p.strokeWeight(1)
-      p.text(allMeris[i], i / 6, 0)
-
-      p.pop()
-    }
-
-    // -------------------
-    // showing the weeks
-    // -------------------
-    for (let i = 0; i < n; i++) {
-      const angle = (i * spacing) - p.HALF_PI + startAngle
-      const rad = diameter / 2
-      const smallRad = smallDiameter / 2
-      const minWindow = p.min(p.width, p.height)
-      let midRad, xMid, yMid
-      // if (i > 14) { // negetive side of x
-      midRad = smallRad + (rad - smallRad) * 0.8
-      xMid = midRad * p.cos(angle - spacing / 2)
-      yMid = midRad * p.sin(angle - spacing / 2)
-
-      // } else { // postive side
-      //   midRad = smallRad + (rad - smallRad) * 0.2
-      //   xMid = midRad * p.cos(angle)
-      //   yMid = midRad * p.sin(angle)
-      // }
-      p.stroke("black")
-      p.noFill()
-      ringSlice(p, smallDiameter / 2, diameter / 2, angle, angle + spacing);
-      p.push()
-      p.translate(xMid, yMid)
-      p.noFill()
-      // if (xMid < 0)
-      p.rotate(p.PI + angle)
-      // else
-      //   p.rotate(angle)
-      p.stroke("red")
-      p.fill("black")
-      p.textSize(minWindow * 0.03)
-      p.text(weeks[i % 7], 0, 0)
-      p.pop()
-
-    }
-
+    drawMeriWeeks(p)
     const minWindow = p.min(p.width, p.height)
     p.stroke(0)
     p.textSize(minWindow * 0.06)
     p.fill(0)
-    if (meriKal)
-      p.text(meriKal, p.width * 0.9 - p.width / 2, 0) // make it center and adjuest by percent
+    // if (meriKal)
+    //   p.text(meriKal, p.width * 0.9 - p.width / 2, 0) // make it center and adjuest by percent
   }
   p.keyPressed = () => {
     const ratio = startAngle / spacing
@@ -210,14 +91,14 @@ function sketch(p: p5) {
     }
   };
 
-  p.windowResized = () => {
-    p.resizeCanvas(p.windowWidth - 30, p.windowHeight - 10);
-    diameter = Math.min(p.width, p.height) / 2
-    outerDiameter = diameter * 1.07
-    smallDiameter = diameter / 2
-    centerX = p.width / 2;
-    centerY = p.height / 2;
-  }
+  // p.windowResized = () => {
+  //   p.resizeCanvas(p.windowWidth - 30, p.windowHeight - 10);
+  //   diameter = Math.min(p.width, p.height) / 2
+  //   outerDiameter = diameter * 1.07
+  //   smallDiameter = diameter / 2
+  //   centerX = p.width / 2;
+  //   centerY = p.height / 2;
+  // }
   function handleEnter(event: KeyboardEvent) {
     if (event.key === "Enter") {
       event.preventDefault(); // prevent form submission (if inside form)
@@ -288,7 +169,91 @@ function sketch(p: p5) {
 
 }
 
-new p5(sketch)
+function savePDF() {
+  const pdf = new jsPDF({
+    orientation: "portrait",
+    unit: "px",
+    format: [A4_W, A4_H],
+  });
+
+  // Helper function to create and draw a p5 instance off-screen
+  function createPage(drawFn: (p: p5) => void, filename: string, callback: (dataURL: string) => void) {
+    new p5((p) => {
+      p.setup = () => {
+        p.createCanvas(A4_W, A4_H);
+        p.pixelDensity(2);
+        p.background(255);
+        p.translate(A4_W / 2, A4_H / 2);
+        drawFn(p);
+        // Export as dataURL
+        const dataURL = p.canvas.toDataURL("image/jpeg", 0.9);
+        callback(dataURL);
+        p.remove(); // clean up
+      };
+    });
+  }
+
+  // ---------- PAGE 1 : MONTHS ----------
+  createPage(drawMonths, "calendar_months", (dataURL1) => {
+    pdf.addImage(dataURL1, "JPEG", 0, 0, A4_W, A4_H);
+
+    // ---------- PAGE 2 : DAYS ----------
+    createPage(drawDays, "calendar_days", (dataURL2) => {
+      pdf.addPage([A4_W, A4_H], "portrait");
+      pdf.addImage(dataURL2, "JPEG", 0, 0, A4_W, A4_H);
+
+      // ---------- PAGE 3 : MERI + WEEKS ----------
+      createPage(drawMeriWeeks, "calendar_meri_weeks", (dataURL3) => {
+        pdf.addPage([A4_W, A4_H], "portrait");
+        pdf.addImage(dataURL3, "JPEG", 0, 0, A4_W, A4_H);
+
+        // Save the PDF
+        pdf.save("calendar.pdf");
+      });
+    });
+  });
+}
+function saveCanvasPreview() {
+  // ---------- PAGE 1 : MONTHS ----------
+  const page1 = new p5((p) => {
+    p.setup = () => {
+      p.createCanvas(A4_W, A4_H);
+      p.pixelDensity(2);
+      p.background(255);
+      p.translate(A4_W / 2, A4_H / 2);
+      drawMonths(p);
+      p.saveCanvas("calendar_months", "png"); // saves first page
+      p.remove(); // destroy sketch to free memory
+    };
+  });
+
+  // ---------- PAGE 2 : DAYS ----------
+  const page2 = new p5((p) => {
+    p.setup = () => {
+      p.createCanvas(A4_W, A4_H);
+      p.pixelDensity(2);
+      p.background(255);
+      p.translate(A4_W / 2, A4_H / 2);
+      drawDays(p);
+      p.saveCanvas("calendar_days", "png"); // saves second page
+      p.remove();
+    };
+  });
+
+  // ---------- PAGE 3 : MERI + WEEKS ----------
+  const page3 = new p5((p) => {
+    p.setup = () => {
+      p.createCanvas(A4_W, A4_H);
+      p.pixelDensity(2);
+      p.background(255);
+      p.translate(A4_W / 2, A4_H / 2);
+      drawMeriWeeks(p);
+      p.saveCanvas("calendar_meri_weeks", "png"); // saves third page
+      p.remove();
+    };
+  });
+}
+
 function calculateMeri(num: number) {
   let newNum = 1922
   let val
@@ -424,6 +389,136 @@ function convertToGeez(number: number): string {
     }
   }
 }
+function drawMonths(p: p5) {
+  for (let i = 0; i < months.length; i++) {
+    const diameter = Math.min(p.width, p.height) * 0.5;
+    const month = months[i]
+    const angle = - p.HALF_PI - (i * spacing) + skewWeight
+    const monthArcDia = diameter * 2
+
+    p.noFill()
+
+    // const merikalindex = allMeris.findIndex(meri => meri == meriKal)
+    // const monthIndex = (-startAngle / spacing) - 5 - merikalindex
+    // if (i == monthIndex)
+    //   p.fill("red")
+    p.arc(0, 0, monthArcDia, monthArcDia, angle, angle + spacing, p.PIE)
+
+    const textRad = 1.9 * diameter / 2
+    const x = textRad * p.cos(angle + spacing / 2)
+    const y = textRad * p.sin(angle + spacing / 2)
+    const minWindow = Math.min(p.width, p.height)
+    p.push()
+    p.translate(x, y)
+    p.rotate(p.PI + angle + spacing / 2)
+    p.fill(0)
+    p.noStroke()
+    p.textSize(minWindow * 0.03)
+    p.text(month, 0, 0)
+    p.pop()
+  }
+}
+function drawDays(p: p5) {
+
+  for (let i = 1; i <= 7; i++) {
+    const angle = -((i + 1) * spacing) + (12 * spacing)
+
+    const diameter = Math.min(p.width, p.height) / 2;
+    const outerDiameter = diameter * 1.07
+    const dayArcDia = diameter * 2
+    const minWindow = Math.min(p.width, p.height)
+    p.noFill()
+    p.stroke("black")
+    p.arc(0, 0, dayArcDia, dayArcDia, angle, angle + spacing, p.PIE)
+    for (let j = 0; j < 5; j++) {
+      const verticalSpacing = (dayArcDia - outerDiameter) / 5
+      const dayDiameter = outerDiameter + (verticalSpacing * (j + 1))
+      p.arc(0, 0, dayDiameter, dayDiameter, angle, angle + spacing, p.OPEN)
+      const number = i + j * 7
+      const dayRad = dayDiameter / 2 - 10
+      const x = dayRad * p.cos(angle + spacing / 2 + 0.05)
+      const y = dayRad * p.sin(angle + spacing / 2 + 0.05)
+      if (number <= 30) {
+        p.push()
+        p.translate(x, y)
+        p.rotate(angle - p.PI / 2 + spacing / 2)
+        p.fill("black")
+        p.stroke("red")
+        p.textSize(minWindow * 0.03)
+        const geezNum = convertToGeez(number)
+        p.text(geezNum, 0, 0)
+        p.pop()
+      }
+    }
+  }
+}
+function drawMeriWeeks(p: p5) {
+
+  const diameter = Math.min(p.width, p.height) / 2;
+  const smallDiameter = diameter / 2
+  for (let i = 0; i < allMeris.length; i++) {
+    const angle = (i * spacing) + startAngle - 2 * spacing + skewWeight
+    const smallRad = smallDiameter / 2
+    const minWindow = Math.min(p.width, p.height)
+
+    const rad = diameter / 2
+    const midRad = smallRad + (rad - smallRad) * 0.5
+
+    p.strokeWeight(2)
+    p.noFill()
+
+    ringSlice(p, smallDiameter / 2, diameter / 2, angle, angle + spacing);
+    p.push()
+    const centeringFactor = - spacing / 4
+
+    p.rotate(angle + spacing + centeringFactor)
+
+    p.translate(midRad, 0, 0)
+    p.fill("black")
+    p.textSize(minWindow * 0.03)
+    p.strokeWeight(1)
+    p.text(allMeris[i], i / 6, 0)
+
+    p.pop()
+  }
+
+  // -------------------
+  // showing the weeks
+  // -------------------
+  for (let i = 0; i < n; i++) {
+    const angle = (i * spacing) - p.HALF_PI + startAngle
+    const rad = diameter / 2
+    const smallRad = smallDiameter / 2
+    const minWindow = Math.min(p.width, p.height)
+    let midRad, xMid, yMid
+
+    midRad = smallRad + (rad - smallRad) * 0.8
+    xMid = midRad * p.cos(angle - spacing / 2 - spacing / 4)
+    yMid = midRad * p.sin(angle - spacing / 2)
+
+    if (i > 7 && i < 17) { // eliminate unessary weeks to show
+      p.pop()
+      continue
+    }
+
+    p.stroke("black")
+    p.noFill()
+    ringSlice(p, smallDiameter / 2, diameter / 2, angle - spacing, angle);
+    p.push()
+    p.translate(xMid, yMid)
+    p.noFill()
+    p.rotate(p.PI + angle)
+
+    p.stroke("red")
+    p.fill("black")
+    p.textSize(minWindow * 0.03)
+    p.text(weeks[i % 7], 0, 0)
+    p.pop()
+
+  }
+
+}
+new p5(sketch)
 
 function isMobile() {
   return (
@@ -431,5 +526,14 @@ function isMobile() {
     navigator.maxTouchPoints > 0 ||
     (navigator as any).msMaxTouchPoints > 0
   );
+}
+
+const downloadButton = document.getElementById("download");
+
+if (downloadButton) {
+
+  downloadButton.addEventListener("click", () => {
+    savePDF()
+  });
 }
 
